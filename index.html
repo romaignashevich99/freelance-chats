@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Чаты для фрилансеров</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #f2f4f8;
+      --card: #ffffff;
+      --text: #1a1c22;
+      --subtle: #6b7280;
+      --accent: #22c55e;
+      --border: #d5d9e0;
+      --chip-bg: #f4f6fa;
+      --chip-border: #e0e4eb;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --transition-fast: 0.18s ease-out;
+    }
+
+    body[data-theme="dark"] {
+      --bg: #020617;
+      --card: #020617;
+      --text: #e5e7eb;
+      --subtle: #9ca3af;
+      --accent: #22c55e;
+      --border: #1f2933;
+      --chip-bg: #0b1120;
+      --chip-border: #111827;
+      --shadow: 0 14px 45px rgba(0, 0, 0, 0.7);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, rgba(34, 197, 94, 0.08), transparent 55%), var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.5;
+      transition: background 0.4s ease, color 0.3s ease;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Top bar: theme + lang */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .top-right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .theme-toggle,
+    .lang-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--subtle);
+      transition:
+        background var(--transition-fast),
+        transform var(--transition-fast),
+        box-shadow var(--transition-fast),
+        color var(--transition-fast),
+        border-color var(--transition-fast);
+    }
+
+    body[data-theme="dark"] .theme-toggle,
+    body[data-theme="dark"] .lang-toggle-btn {
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .theme-toggle:hover,
+    .lang-toggle-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+    }
+
+    .theme-toggle-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.3);
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .lang-toggle-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Welcome block */
+    .welcome {
+      background: var(--card);
+      padding: 28px;
+      margin-bottom: 18px;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      text-align: center;
+      opacity: 0;
+      animation: welcome-in 0.6s ease-out forwards;
+    }
+
+    @keyframes welcome-in {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .welcome h1 {
+      font-size: 26px;
+      margin-bottom: 10px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .welcome p {
+      font-size: 15px;
+      color: var(--subtle);
+    }
+
+    .quote {
+      margin: 14px 0 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--subtle);
+      font-style: italic;
+    }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .filters input,
+    .filters select {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text);
+      outline: none;
+      flex: 1 1 240px;
+      font-size: 14px;
+      transition:
+        border var(--transition-fast),
+        box-shadow var(--transition-fast),
+        background 0.2s ease;
+    }
+
+    body[data-theme="dark"] .filters input,
+    body[data-theme="dark"] .filters select {
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .filters input:focus,
+    .filters select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+    }
+
+    .count {
+      margin-bottom: 18px;
+      color: var(--subtle);
+      font-size: 14px;
+    }
+
+    /* Cards */
+    .list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 18px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 180px;
+      transition:
+        transform var(--transition-fast),
+        box-shadow var(--transition-fast),
+        border-color var(--transition-fast),
+        background 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at top left,
+        rgba(34, 197, 94, 0.08),
+        transparent 55%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease-out;
+      pointer-events: none;
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card:hover {
+      transform: translateY(-3px) translateZ(0);
+      box-shadow: var(--shadow);
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .card-description {
+      font-size: 14px;
+      color: var(--subtle);
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      margin-right: 6px;
+      background: var(--chip-bg);
+      border: 1px solid var(--chip-border);
+      color: var(--subtle);
+    }
+
+    .chip {
+      display: inline-block;
+      background: var(--chip-bg);
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--chip-border);
+      font-size: 11px;
+      color: #6b7280;
+      margin: 2px;
+    }
+
+    body[data-theme="dark"] .chip {
+      color: var(--subtle);
+    }
+
+    .open-btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      transition:
+        transform 0.1s ease,
+        box-shadow 0.1s ease,
+        opacity 0.1s ease;
+      margin-top: 10px;
+      box-shadow: 0 8px 16px rgba(34, 197, 94, 0.35);
+      transform-origin: center;
+    }
+
+    .open-btn:hover {
+      transform: translateY(-1px) scale(1.01);
+      box-shadow: 0 12px 22px rgba(34, 197, 94, 0.45);
+      opacity: 0.95;
+    }
+
+    .open-btn:active {
+      transform: translateY(0) scale(0.98);
+      box-shadow: 0 4px 10px rgba(34, 197, 94, 0.3);
+    }
+
+    .empty {
+      color: var(--subtle);
+      text-align: center;
+      margin-top: 20px;
+      font-size: 14px;
+    }
+
+    /* Feedback block */
+    .feedback {
+      background: var(--card);
+      margin-top: 32px;
+      padding: 24px;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .feedback h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .feedback p {
+      font-size: 14px;
+      color: var(--subtle);
+      margin-bottom: 16px;
+    }
+
+    .feedback-row {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .feedback-row {
+        grid-template-columns: 1.2fr 0.8fr;
+      }
+    }
+
+    .feedback label {
+      font-size: 13px;
+      color: var(--subtle);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .feedback input,
+    .feedback textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+      transition:
+        border var(--transition-fast),
+        box-shadow var(--transition-fast),
+        background 0.2s ease;
+    }
+
+    body[data-theme="dark"] .feedback input,
+    body[data-theme="dark"] .feedback textarea {
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .feedback textarea {
+      height: 110px;
+      resize: vertical;
+    }
+
+    .feedback input:focus,
+    .feedback textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+    }
+
+    .feedback-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .feedback button[type="submit"] {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: 0 10px 18px rgba(34, 197, 94, 0.4);
+    }
+
+    .feedback button[type="submit"]:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 24px rgba(34, 197, 94, 0.5);
+      opacity: 0.97;
+    }
+
+    .feedback-small {
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    .feedback-status {
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--subtle);
+      opacity: 0;
+      padding: 12px 0;
+      animation: fadeIn 1.2s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 0.7; transform: translateY(0); }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 14px;
+      }
+      .welcome,
+      .feedback {
+        padding: 18px;
+      }
+      .top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body data-theme="light" data-lang="ru">
+  <div class="app">
+    <div class="top-bar">
+      <div class="lang-toggle">
+        <button class="lang-toggle-btn active" data-lang-btn="ru" type="button">RU</button>
+        <button class="lang-toggle-btn" data-lang-btn="en" type="button">EN</button>
+      </div>
+      <div class="top-right">
+        <button id="themeToggle" class="theme-toggle" type="button">
+          <div class="theme-toggle-circle"></div>
+          <span id="themeLabel">Светлая тема</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="welcome">
+      <h1 id="welcomeTitle">Всем привет!</h1>
+      <p id="welcomeText">
+        Тут ты найдёшь список чатов, групп и сайтов, где люди ищут фрилансеров по всему миру.
+        Удачи!
+      </p>
+    </div>
+
+    <div id="quoteTop" class="quote"></div>
+
+    <div class="filters">
+      <input id="searchInput" type="text" placeholder="Поиск по названию, описанию или тегам..." />
+      <select id="platformSelect">
+        <option id="platformAllOption" value="">Все платформы</option>
+        <option id="platformTelegramOption" value="Telegram">Telegram</option>
+        <option id="platformDiscordOption" value="Discord">Discord</option>
+        <option id="platformWebsiteOption" value="Website">Сайт</option>
+        <option id="platformFacebookOption" value="Facebook">Facebook</option>
+        <option id="platformVKOption" value="VK">VK</option>
+      </select>
+      <select id="languageSelect">
+        <option id="langAnyOption" value="">Любой язык заказов</option>
+        <option id="langRuOption" value="RU">Русский</option>
+        <option id="langEnOption" value="EN">Английский</option>
+        <option id="langMultiOption" value="Multi">Разные</option>
+      </select>
+    </div>
+
+    <div id="countInfo" class="count"></div>
+    <div id="chatList" class="list"></div>
+    <div id="emptyText" class="empty" style="display:none;">Ничего не найдено…</div>
+
+    <!-- FEEDBACK -->
+    <div class="feedback">
+      <h2 id="feedbackTitle">Предложить чат или сообщество</h2>
+      <p id="feedbackText">
+        Если вы знаете чат, группу или сайт, который подойдёт формату этого списка,
+        отправьте ссылку — я посмотрю и, возможно, добавлю.
+      </p>
+      <form id="feedbackForm">
+        <div class="feedback-row">
+          <div>
+            <label id="fbNameLabel" for="fbName">Название чата / сайта</label>
+            <input id="fbName" type="text" required />
+          </div>
+          <div>
+            <label id="fbLinkLabel" for="fbLink">Ссылка (URL)</label>
+            <input id="fbLink" type="url" required />
+          </div>
+        </div>
+        <div>
+          <label id="fbCommentLabel" for="fbComment">Комментарий (опционально)</label>
+          <textarea id="fbComment"></textarea>
+        </div>
+        <div class="feedback-footer">
+          <button type="submit" id="fbSubmitBtn">Отправить письмо</button>
+          <span class="feedback-small" id="fbHint">
+            Мы откроем ваш почтовый клиент, письмо будет отправлено на romaignashevich@gmail.com.
+          </span>
+          <span class="feedback-status" id="fbStatus"></span>
+        </div>
+      </form>
+    </div>
+
+    <div id="quoteBottom" class="quote"></div>
+
+    <!-- FOOTER -->
+    <footer id="footerText">
+      Сделано в России — <strong>Roman Ignashevich</strong>
+    </footer>
+  </div>
+
+  <script>
+    // ==== ДАННЫЕ ЧАТОВ / СООБЩЕСТВ ====
+    // platform: Telegram / Discord / Facebook / VK / Website
+    // workLang: RU / EN / Multi
+    const chats = [
+      // Telegram
+      {
+        title: {
+          ru: "Фриланс Таверна | Удаленная работа",
+          en: "Freelance Tavern | Remote jobs"
+        },
+        description: {
+          ru: "Канал с вакансиями по digital: дизайн, монтаж, реклама, продюсирование.",
+          en: "Russian-language channel with digital freelance and remote jobs."
+        },
+        platform: "Telegram",
+        workLang: "RU",
+        link: "https://t.me/freelancetaverna",
+        tags: ["ru", "digital", "design", "video"]
+      },
+      {
+        title: {
+          ru: "Премиум удалёнка",
+          en: "Premium Remote Jobs"
+        },
+        description: {
+          ru: "Канал с вакансиями на удалёнку, офис и проекты для фрилансеров.",
+          en: "Channel with premium remote jobs and freelance projects (RU)."
+        },
+        platform: "Telegram",
+        workLang: "RU",
+        link: "https://t.me/remote_ru",
+        tags: ["ru", "remote", "jobs"]
+      },
+      {
+        title: {
+          ru: "Удалёнка без опыта",
+          en: "Remote work with no experience"
+        },
+        description: {
+          ru: "Удалённая работа для начинающих: поддержка, операторы, ассистенты.",
+          en: "Russian-language channel with remote jobs for beginners."
+        },
+        platform: "Telegram",
+        workLang: "RU",
+        link: "https://t.me/noexperience",
+        tags: ["ru", "no-experience", "remote"]
+      },
+      {
+        title: {
+          ru: "@remotework — Remote work",
+          en: "@remotework — Remote work"
+        },
+        description: {
+          ru: "Международные вакансии удалённой работы: IT, маркетинг, менеджмент.",
+          en: "International remote job channel: IT, marketing, management."
+        },
+        platform: "Telegram",
+        workLang: "EN",
+        link: "https://t.me/remotework",
+        tags: ["remote", "global", "it"]
+      },
+      {
+        title: {
+          ru: "@design_work — дизайн",
+          en: "@design_work — design jobs"
+        },
+        description: {
+          ru: "Заказы и вакансии для дизайнеров: графика, UI/UX, презентации.",
+          en: "Telegram channel with design jobs and freelance gigs."
+        },
+        platform: "Telegram",
+        workLang: "Multi",
+        link: "https://t.me/design_work",
+        tags: ["design", "uiux", "graphic"]
+      },
+      {
+        title: {
+          ru: "@itfreelance — IT фриланс",
+          en: "@itfreelance — IT freelance"
+        },
+        description: {
+          ru: "Канал с вакансиями и проектами для разработчиков и айтишников.",
+          en: "IT-focused freelance and remote jobs channel (mostly RU)."
+        },
+        platform: "Telegram",
+        workLang: "Multi",
+        link: "https://t.me/itfreelance",
+        tags: ["it", "dev", "remote"]
+      },
+      {
+        title: {
+          ru: "@writing_jobs — тексты и копирайтинг",
+          en: "@writing_jobs — writing jobs"
+        },
+        description: {
+          ru: "Вакансии и заказы для копирайтеров и авторов текстов.",
+          en: "Writing and copywriting jobs channel."
+        },
+        platform: "Telegram",
+        workLang: "EN",
+        link: "https://t.me/writing_jobs",
+        tags: ["writing", "copywriting"]
+      },
+      {
+        title: {
+          ru: "@smm_jobs — SMM и маркетинг",
+          en: "@smm_jobs — SMM & marketing"
+        },
+        description: {
+          ru: "SMM, таргет, маркетинг — вакансии и проекты.",
+          en: "Social media and marketing jobs and gigs."
+        },
+        platform: "Telegram",
+        workLang: "Multi",
+        link: "https://t.me/smm_jobs",
+        tags: ["smm", "marketing"]
+      },
+      {
+        title: {
+          ru: "@freelancehunt_jobs — вакансии Freelancehunt",
+          en: "@freelancehunt_jobs — Freelancehunt jobs"
+        },
+        description: {
+          ru: "Официальный канал с проектами с биржи Freelancehunt.",
+          en: "Official channel with projects from Freelancehunt marketplace."
+        },
+        platform: "Telegram",
+        workLang: "Multi",
+        link: "https://t.me/freelancehunt_jobs",
+        tags: ["marketplace", "multi", "ru"]
+      },
+      {
+        title: {
+          ru: "SG Creative Freelance Jobs",
+          en: "SG Creative Freelance Jobs"
+        },
+        description: {
+          ru: "Канал с креативными и техническими заказами из Сингапура и не только.",
+          en: "Creative & tech freelance jobs from Singapore and beyond."
+        },
+        platform: "Telegram",
+        workLang: "EN",
+        link: "https://t.me/sgfreelancing",
+        tags: ["creative", "tech", "global"]
+      },
+      {
+        title: {
+          ru: "careerspace — карьерные вакансии",
+          en: "careerspace — curated vacancies"
+        },
+        description: {
+          ru: "Подборка проверенных вакансий с карьерным ростом и поддержкой экспертов.",
+          en: "Curated jobs with career growth and career coaching."
+        },
+        platform: "Telegram",
+        workLang: "RU",
+        link: "https://t.me/careerspace",
+        tags: ["career", "jobs", "ru"]
+      },
+
+      // Discord
+      {
+        title: {
+          ru: "Freelance Marketplace (Discord)",
+          en: "Freelance Marketplace (Discord)"
+        },
+        description: {
+          ru: "Большой сервер для дизайнеров, разработчиков и художников. Можно искать заказы и клиентов.",
+          en: "Large server where freelancers and clients connect for commissions and jobs."
+        },
+        platform: "Discord",
+        workLang: "EN",
+        link: "https://discord.com/servers/freelance-marketplace-1002522561613135892",
+        tags: ["discord", "global", "freelance"]
+      },
+      {
+        title: {
+          ru: "NextJob — Hire & Freelance",
+          en: "NextJob — Hire & Freelance"
+        },
+        description: {
+          ru: "Международный Discord-сервер для поиска удалённой работы и фриланс-проектов.",
+          en: "Discord community for freelancing, hiring and remote jobs."
+        },
+        platform: "Discord",
+        workLang: "EN",
+        link: "https://discord.com/invite/ZEH6eJucrF",
+        tags: ["discord", "jobs", "remote"]
+      },
+      {
+        title: {
+          ru: "Devs For Hire & Jobs",
+          en: "Devs For Hire & Jobs"
+        },
+        description: {
+          ru: "Сервер для разработчиков: вакансии, проекты и фриланс.",
+          en: "Discord server for developers looking for jobs and freelance work."
+        },
+        platform: "Discord",
+        workLang: "EN",
+        link: "https://discord.com/invite/awHZtSf89q",
+        tags: ["dev", "discord", "jobs"]
+      },
+      {
+        title: {
+          ru: "VA & Freelance Community (buhaydigital)",
+          en: "VA & Freelance Community (buhaydigital)"
+        },
+        description: {
+          ru: "Комьюнити виртуальных ассистентов и фрилансеров, поддержка и поиск заказов.",
+          en: "Community of virtual assistants and freelancers with job sharing and support."
+        },
+        platform: "Discord",
+        workLang: "EN",
+        link: "https://discord.gg/Br2v7j53",
+        tags: ["assistant", "discord", "support"]
+      },
+
+      // Facebook Groups
+      {
+        title: {
+          ru: "Remote and Freelance Jobs (Facebook)",
+          en: "Remote and Freelance Jobs (Facebook)"
+        },
+        description: {
+          ru: "Группа с вакансиями удалённой работы и фриланса со всего мира.",
+          en: "Global group with remote and freelance job postings."
+        },
+        platform: "Facebook",
+        workLang: "EN",
+        link: "https://www.facebook.com/groups/167023354184898/",
+        tags: ["facebook", "remote", "global"]
+      },
+      {
+        title: {
+          ru: "Online Freelance Jobs",
+          en: "Online Freelance Jobs"
+        },
+        description: {
+          ru: "Проекты и вакансии для удалённых исполнителей разных специальностей.",
+          en: "Online freelance opportunities for various professions."
+        },
+        platform: "Facebook",
+        workLang: "EN",
+        link: "https://www.facebook.com/groups/610801839053292/",
+        tags: ["facebook", "freelance"]
+      },
+      {
+        title: {
+          ru: "Freelance Jobs (группа)",
+          en: "Freelance Jobs (group)"
+        },
+        description: {
+          ru: "Группа для поиска удалённой работы и обмена опытом фрилансеров.",
+          en: "Group for freelancers looking for remote work and sharing experience."
+        },
+        platform: "Facebook",
+        workLang: "EN",
+        link: "https://www.facebook.com/groups/409883882874425/",
+        tags: ["facebook", "jobs"]
+      },
+      {
+        title: {
+          ru: "Freelance jobs & freelance work",
+          en: "Freelance jobs & freelance work"
+        },
+        description: {
+          ru: "Сообщество для клиентов и фрилансеров, публикующих заказы и вакансии.",
+          en: "Community where clients and freelancers connect for projects."
+        },
+        platform: "Facebook",
+        workLang: "EN",
+        link: "https://www.facebook.com/groups/freelance.jobs.freelance.work/",
+        tags: ["facebook", "clients", "projects"]
+      },
+      {
+        title: {
+          ru: "Freelancing Community",
+          en: "Freelancing Community"
+        },
+        description: {
+          ru: "Сообщество действующих и начинающих фрилансеров, обсуждения и вакансии.",
+          en: "General community for freelancers with discussions and job posts."
+        },
+        platform: "Facebook",
+        workLang: "EN",
+        link: "https://www.facebook.com/groups/3715810965116993/",
+        tags: ["facebook", "community"]
+      },
+      {
+        title: {
+          ru: "Upwork for Freelancers (группа)",
+          en: "Upwork for Freelancers (group)"
+        },
+        description: {
+          ru: "Неофициальная группа для фрилансеров, которые работают на Upwork.",
+          en: "Unofficial Facebook group for freelancers working on Upwork."
+        },
+        platform: "Facebook",
+        workLang: "EN",
+        link: "https://www.facebook.com/groups/upworkforfreelancing/",
+        tags: ["facebook", "upwork"]
+      },
+      {
+        title: {
+          ru: "Av Freelancers Job Posting",
+          en: "Av Freelancers Job Posting"
+        },
+        description: {
+          ru: "Вакансии для фотографов, видеографов, монтажёров и других специалистов.",
+          en: "Job posting group for photographers, videographers, editors and more."
+        },
+        platform: "Facebook",
+        workLang: "EN",
+        link: "https://www.facebook.com/groups/279971265400086/",
+        tags: ["facebook", "photo", "video"]
+      },
+
+      // VK communities
+      {
+        title: {
+          ru: "Дистанция. Фриланс, удаленная работа",
+          en: "Distantsiya — Freelance & remote work (VK)"
+        },
+        description: {
+          ru: "Одна из крупнейших групп ВК для поиска удалённой работы и заказов.",
+          en: "One of the largest VK communities for remote work and freelance."
+        },
+        platform: "VK",
+        workLang: "RU",
+        link: "https://vk.com/distantsiya",
+        tags: ["vk", "ru", "remote"]
+      },
+      {
+        title: {
+          ru: "Фриланс | Удаленная Работа",
+          en: "Freelance | Remote work (VK)"
+        },
+        description: {
+          ru: "Заказы и вакансии для русскоязычных фрилансеров.",
+          en: "Russian VK group with freelance and remote jobs."
+        },
+        platform: "VK",
+        workLang: "RU",
+        link: "https://vk.com/f_r_e_e_lance",
+        tags: ["vk", "ru", "jobs"]
+      },
+      {
+        title: {
+          ru: "На Заказе. Фриланс, удаленка, подработка",
+          en: "Na Zakaze — Freelance & side jobs"
+        },
+        description: {
+          ru: "Группа ВК с вакансиями по фрилансу, удалёнке и подработкам.",
+          en: "VK group with freelance, remote and part-time opportunities."
+        },
+        platform: "VK",
+        workLang: "RU",
+        link: "https://vk.com/na__zakaze",
+        tags: ["vk", "part-time", "ru"]
+      },
+      {
+        title: {
+          ru: "Удаленная работа | Работа Онлайн | Фриланс",
+          en: "Remote work | Online work | Freelance"
+        },
+        description: {
+          ru: "Сообщество для тех, кто ищет удалённую работу и онлайн-заработок.",
+          en: "VK community for remote and online jobs in Russian."
+        },
+        platform: "VK",
+        workLang: "RU",
+        link: "https://vk.link/remote_work_freelance",
+        tags: ["vk", "remote", "online"]
+      },
+      {
+        title: {
+          ru: "Фриланс | Удаленная Работа | Временная Работа",
+          en: "Freelance | Remote | Temporary jobs"
+        },
+        description: {
+          ru: "Группа с вакансиями и временными подработками на удалёнке.",
+          en: "VK group with remote and temporary jobs (RU)."
+        },
+        platform: "VK",
+        workLang: "RU",
+        link: "https://vk.com/freelance_remotework",
+        tags: ["vk", "temp", "ru"]
+      },
+      {
+        title: {
+          ru: "Удалённая работа. Фриланс (VK)",
+          en: "Remote work. Freelance (VK)"
+        },
+        description: {
+          ru: "Сообщество с вакансиями и обсуждениями по удалённой работе.",
+          en: "VK community focused on remote work and freelance jobs."
+        },
+        platform: "VK",
+        workLang: "RU",
+        link: "https://vk.com/job_search_online",
+        tags: ["vk", "jobs", "ru"]
+      },
+
+      // Websites — international marketplaces & boards
+      {
+        title: {
+          ru: "Upwork",
+          en: "Upwork"
+        },
+        description: {
+          ru: "Крупнейшая международная биржа фриланса. Нужен сильный профиль и портфолио.",
+          en: "One of the biggest global freelance marketplaces for all kinds of skills."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://www.upwork.com",
+        tags: ["marketplace", "global", "long-term"]
+      },
+      {
+        title: {
+          ru: "Fiverr",
+          en: "Fiverr"
+        },
+        description: {
+          ru: "Площадка формата «гигов» — продаёшь небольшие услуги по фиксированной цене.",
+          en: "Gig-based marketplace for selling small services for fixed prices."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://www.fiverr.com",
+        tags: ["gigs", "global", "quick"]
+      },
+      {
+        title: {
+          ru: "Freelancer.com",
+          en: "Freelancer.com"
+        },
+        description: {
+          ru: "Биржа с проектами по разработке, дизайну, маркетингу и другим направлениям.",
+          en: "Freelance marketplace for developers, designers, marketers and more."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://www.freelancer.com",
+        tags: ["dev", "design", "marketing"]
+      },
+      {
+        title: {
+          ru: "PeoplePerHour",
+          en: "PeoplePerHour"
+        },
+        description: {
+          ru: "Европейская платформа для почасовых и проектных работ.",
+          en: "UK-based marketplace for hourly and project-based freelance work."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://www.peopleperhour.com",
+        tags: ["europe", "hourly"]
+      },
+      {
+        title: {
+          ru: "Guru",
+          en: "Guru"
+        },
+        description: {
+          ru: "Биржа фриланса для опытных специалистов: программирование, дизайн, тексты.",
+          en: "Freelance platform for experienced professionals in many niches."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://www.guru.com",
+        tags: ["marketplace", "experts"]
+      },
+      {
+        title: {
+          ru: "Toptal",
+          en: "Toptal"
+        },
+        description: {
+          ru: "Платформа с жёстким отбором для senior-разработчиков, дизайнеров и продакт-менеджеров.",
+          en: "Elite network of top freelance developers, designers and PMs."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://www.toptal.com",
+        tags: ["senior", "dev", "design"]
+      },
+      {
+        title: {
+          ru: "We Work Remotely",
+          en: "We Work Remotely"
+        },
+        description: {
+          ru: "Доска вакансий с удалённой работой по всему миру.",
+          en: "Job board dedicated to fully remote jobs worldwide."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://weworkremotely.com",
+        tags: ["remote", "jobs"]
+      },
+      {
+        title: {
+          ru: "RemoteOK",
+          en: "RemoteOK"
+        },
+        description: {
+          ru: "Сайт с вакансиями для удалённых специалистов, много IT.",
+          en: "Remote-only job board with many tech positions."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://remoteok.com",
+        tags: ["remote", "it"]
+      },
+      {
+        title: {
+          ru: "FlexJobs",
+          en: "FlexJobs"
+        },
+        description: {
+          ru: "Отобранные вакансии с гибким графиком и удалённым форматом.",
+          en: "Curated remote and flexible jobs board (paid access)."
+        },
+        platform: "Website",
+        workLang: "EN",
+        link: "https://www.flexjobs.com",
+        tags: ["flexible", "remote"]
+      },
+      {
+        title: {
+          ru: "FL.ru (русская биржа)",
+          en: "FL.ru (RU freelance marketplace)"
+        },
+        description: {
+          ru: "Одна из крупнейших русскоязычных бирж фриланса: дизайн, тексты, разработка.",
+          en: "Major Russian-language freelance marketplace."
+        },
+        platform: "Website",
+        workLang: "RU",
+        link: "https://www.fl.ru",
+        tags: ["ru", "marketplace"]
+      },
+      {
+        title: {
+          ru: "Weblancer",
+          en: "Weblancer"
+        },
+        description: {
+          ru: "Биржа фриланса для русскоязычных специалистов, много IT и дизайна.",
+          en: "Freelance platform popular in RU-speaking space."
+        },
+        platform: "Website",
+        workLang: "RU",
+        link: "https://www.weblancer.net",
+        tags: ["ru", "it", "design"]
+      },
+      {
+        title: {
+          ru: "Freelancehunt",
+          en: "Freelancehunt"
+        },
+        description: {
+          ru: "Биржа с проектами на русском и английском языках, удобна для новичков.",
+          en: "Freelance marketplace popular in Eastern Europe."
+        },
+        platform: "Website",
+        workLang: "Multi",
+        link: "https://freelancehunt.com",
+        tags: ["multi", "marketplace"]
+      }
+    ];
+
+    const WORKLANG_LABELS = {
+      ru: { RU: "Русский", EN: "Английский", Multi: "Разные" },
+      en: { RU: "Russian", EN: "English", Multi: "Mixed" }
+    };
+
+    const translations = {
+      ru: {
+        welcomeTitle: "Всем привет!",
+        welcomeText:
+          "Тут ты найдёшь список чатов, групп и сайтов, где люди ищут фрилансеров по всему миру. Удачи!",
+        searchPlaceholder: "Поиск по названию, описанию или тегам...",
+        platformAll: "Все платформы",
+        platformTelegram: "Telegram",
+        platformDiscord: "Discord",
+        platformWebsite: "Сайт",
+        platformFacebook: "Facebook",
+        platformVK: "VK",
+        langAny: "Любой язык заказов",
+        langRu: "Русский",
+        langEn: "Английский",
+        langMulti: "Разные",
+        countPrefix: "Найдено",
+        emptyText: "Ничего не найдено…",
+        themeLight: "Светлая тема",
+        themeDark: "Тёмная тема",
+        feedbackTitle: "Предложить чат или сообщество",
+        feedbackText:
+          "Если вы знаете чат, группу или сайт, который подойдёт формату этого списка, отправьте ссылку — я посмотрю и, возможно, добавлю.",
+        fbNameLabel: "Название чата / сайта",
+        fbLinkLabel: "Ссылка (URL)",
+        fbCommentLabel: "Комментарий (опционально)",
+        fbSubmitBtn: "Отправить письмо",
+        fbHint:
+          "Мы откроем ваш почтовый клиент, письмо будет отправлено на romaignashevich@gmail.com.",
+        fbStatus:
+          "Письмо подготовлено. Проверьте окно почтового клиента и нажмите «Отправить».",
+        footer: "Сделано в России — <strong>Roman Ignashevich</strong>",
+        mailSubject: "Новый чат/сайт для списка фриланс-сообществ",
+        mailGreeting: "Привет, Роман!",
+        mailIntro:
+          "Нашёл(а) чат, группу или сайт, который может подойти для твоего списка."
+      },
+      en: {
+        welcomeTitle: "Hi there!",
+        welcomeText:
+          "Here you’ll find a list of chats, communities and websites where people are looking for freelancers worldwide. Good luck!",
+        searchPlaceholder: "Search by name, description or tags...",
+        platformAll: "All platforms",
+        platformTelegram: "Telegram",
+        platformDiscord: "Discord",
+        platformWebsite: "Website",
+        platformFacebook: "Facebook",
+        platformVK: "VK",
+        langAny: "Any job language",
+        langRu: "Russian",
+        langEn: "English",
+        langMulti: "Mixed",
+        countPrefix: "Found",
+        emptyText: "Nothing found…",
+        themeLight: "Light theme",
+        themeDark: "Dark theme",
+        feedbackTitle: "Suggest a chat or community",
+        feedbackText:
+          "If you know a chat, group or website that fits this format, send a link — I’ll review it and maybe add it.",
+        fbNameLabel: "Name of chat / website",
+        fbLinkLabel: "Link (URL)",
+        fbCommentLabel: "Comment (optional)",
+        fbSubmitBtn: "Send email",
+        fbHint:
+          "We’ll open your email client and address the message to romaignashevich@gmail.com.",
+        fbStatus:
+          "Email draft prepared. Check your mail app window and press “Send”.",
+        footer: "Made in Russia by <strong>Roman Ignashevich</strong>",
+        mailSubject: "New chat/website suggestion for freelance list",
+        mailGreeting: "Hi Roman!",
+        mailIntro:
+          "I found a chat, group or website that could be a good fit for your list."
+      }
+    };
+
+    const quotes = {
+      ru: [
+        "Фриланс — это свобода, за которую платят дисциплиной.",
+        "Каждый навык можно превратить в деньги.",
+        "Первые 100 долларов самые сложные, дальше — система.",
+        "Один хороший клиент лучше десяти случайных.",
+        "Сегодня отклик — завтра оплата.",
+        "Не стесняйся брать предоплату за свою работу."
+      ],
+      en: [
+        "Freelance is freedom paid for with discipline.",
+        "Any skill can be turned into income.",
+        "The first $100 are the hardest — after that it’s just a system.",
+        "One good client is better than ten random ones.",
+        "Apply today, get paid tomorrow.",
+        "Don’t be afraid to charge what your work is worth."
+      ]
+    };
+
+    const chatListEl = document.getElementById("chatList");
+    const countInfoEl = document.getElementById("countInfo");
+    const emptyTextEl = document.getElementById("emptyText");
+
+    const searchInputEl = document.getElementById("searchInput");
+    const platformSelectEl = document.getElementById("platformSelect");
+    const languageSelectEl = document.getElementById("languageSelect");
+    const themeToggleBtn = document.getElementById("themeToggle");
+    const themeLabel = document.getElementById("themeLabel");
+
+    const feedbackForm = document.getElementById("feedbackForm");
+    const fbNameEl = document.getElementById("fbName");
+    const fbLinkEl = document.getElementById("fbLink");
+    const fbCommentEl = document.getElementById("fbComment");
+    const fbStatusEl = document.getElementById("fbStatus");
+
+    const langButtons = document.querySelectorAll("[data-lang-btn]");
+
+    function getCurrentLang() {
+      return document.body.getAttribute("data-lang") || "ru";
+    }
+
+    function render(list) {
+      const uiLang = getCurrentLang();
+      chatListEl.innerHTML = "";
+      if (list.length === 0) {
+        emptyTextEl.style.display = "block";
+        emptyTextEl.textContent = translations[uiLang].emptyText;
+        countInfoEl.textContent = translations[uiLang].countPrefix + ": 0";
+        return;
+      }
+      emptyTextEl.style.display = "none";
+      countInfoEl.textContent = translations[uiLang].countPrefix + ": " + list.length;
+
+      list.forEach(chat => {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const title = chat.title[uiLang] || chat.title.ru;
+        const desc = chat.description[uiLang] || chat.description.ru;
+        const workLangLabel =
+          WORKLANG_LABELS[uiLang][chat.workLang] || chat.workLang;
+
+        card.innerHTML = `
+          <div>
+            <div class="card-title">${title}</div>
+            <div class="badge">${chat.platform}</div>
+            <div class="badge">${workLangLabel}</div>
+            <p class="card-description">${desc}</p>
+          </div>
+          <div>
+            ${chat.tags.map(tag => `<span class="chip">#${tag}</span>`).join("")}
+            <button class="open-btn" type="button">Открыть</button>
+          </div>
+        `;
+
+        card.querySelector(".open-btn").addEventListener("click", () => {
+          window.open(chat.link, "_blank");
+        });
+
+        chatListEl.appendChild(card);
+      });
+    }
+
+    function applyFilters() {
+      const text = searchInputEl.value.toLowerCase();
+      const platform = platformSelectEl.value;
+      const langFilter = languageSelectEl.value;
+
+      const filtered = chats
+        .filter(c => {
+          const uiLang = getCurrentLang();
+          const haystack = (
+            (c.title[uiLang] || c.title.ru) + " " +
+            (c.description[uiLang] || c.description.ru) + " " +
+            c.tags.join(" ")
+          ).toLowerCase();
+          return haystack.includes(text);
+        })
+        .filter(c => (platform ? c.platform === platform : true))
+        .filter(c => (langFilter ? c.workLang === langFilter : true));
+
+      render(filtered);
+    }
+
+    searchInputEl.addEventListener("input", applyFilters);
+    platformSelectEl.addEventListener("change", applyFilters);
+    languageSelectEl.addEventListener("change", applyFilters);
+
+    function setQuotes(lang) {
+      const arr = quotes[lang] || quotes.ru;
+      if (!arr || arr.length === 0) return;
+      const topEl = document.getElementById("quoteTop");
+      const bottomEl = document.getElementById("quoteBottom");
+      const idx1 = Math.floor(Math.random() * arr.length);
+      let idx2 = Math.floor(Math.random() * arr.length);
+      if (idx2 === idx1 && arr.length > 1) {
+        idx2 = (idx1 + 1) % arr.length;
+      }
+      topEl.textContent = arr[idx1];
+      bottomEl.textContent = arr[idx2];
+    }
+
+    // Перевод текста интерфейса
+    function applyTranslations(lang) {
+      const t = translations[lang];
+
+      document.getElementById("welcomeTitle").textContent = t.welcomeTitle;
+      document.getElementById("welcomeText").textContent = t.welcomeText;
+
+      searchInputEl.placeholder = t.searchPlaceholder;
+      document.getElementById("platformAllOption").textContent = t.platformAll;
+      document.getElementById("platformTelegramOption").textContent = t.platformTelegram;
+      document.getElementById("platformDiscordOption").textContent = t.platformDiscord;
+      document.getElementById("platformWebsiteOption").textContent = t.platformWebsite;
+      document.getElementById("platformFacebookOption").textContent = t.platformFacebook;
+      document.getElementById("platformVKOption").textContent = t.platformVK;
+
+      document.getElementById("langAnyOption").textContent = t.langAny;
+      document.getElementById("langRuOption").textContent = t.langRu;
+      document.getElementById("langEnOption").textContent = t.langEn;
+      document.getElementById("langMultiOption").textContent = t.langMulti;
+
+      document.getElementById("feedbackTitle").textContent = t.feedbackTitle;
+      document.getElementById("feedbackText").textContent = t.feedbackText;
+      document.getElementById("fbNameLabel").textContent = t.fbNameLabel;
+      document.getElementById("fbLinkLabel").textContent = t.fbLinkLabel;
+      document.getElementById("fbCommentLabel").textContent = t.fbCommentLabel;
+      document.getElementById("fbSubmitBtn").textContent = t.fbSubmitBtn;
+      document.getElementById("fbHint").textContent = t.fbHint;
+      document.getElementById("footerText").innerHTML = t.footer;
+
+      const currentTheme = document.body.getAttribute("data-theme") || "light";
+      themeLabel.textContent =
+        currentTheme === "light" ? t.themeLight : t.themeDark;
+
+      setQuotes(lang);
+      applyFilters();
+    }
+
+    function setLang(lang) {
+      document.body.setAttribute("data-lang", lang);
+      localStorage.setItem("chat-lang", lang);
+      langButtons.forEach(btn => {
+        btn.classList.toggle(
+          "active",
+          btn.getAttribute("data-lang-btn") === lang
+        );
+      });
+      fbStatusEl.textContent = "";
+      applyTranslations(lang);
+    }
+
+    langButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const lang = btn.getAttribute("data-lang-btn");
+        setLang(lang);
+      });
+    });
+
+    // Тема
+    function setTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+      const lang = getCurrentLang();
+      themeLabel.textContent =
+        theme === "light"
+          ? translations[lang].themeLight
+          : translations[lang].themeDark;
+      localStorage.setItem("chat-theme", theme);
+    }
+
+    const savedLang = localStorage.getItem("chat-lang");
+    if (savedLang === "ru" || savedLang === "en") {
+      document.body.setAttribute("data-lang", savedLang);
+    }
+
+    const savedTheme = localStorage.getItem("chat-theme");
+    if (savedTheme === "light" || savedTheme === "dark") {
+      document.body.setAttribute("data-theme", savedTheme);
+    }
+
+    themeToggleBtn.addEventListener("click", () => {
+      const current = document.body.getAttribute("data-theme") || "light";
+      setTheme(current === "light" ? "dark" : "light");
+    });
+
+    // Обратная связь через mailto:
+    feedbackForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const lang = getCurrentLang();
+      const t = translations[lang];
+
+      const name = (fbNameEl.value || "").trim();
+      const link = (fbLinkEl.value || "").trim();
+      const comment = (fbCommentEl.value || "").trim();
+
+      if (!name || !link) {
+        return;
+      }
+
+      const subject = t.mailSubject;
+      const bodyLines = [
+        t.mailGreeting,
+        "",
+        t.mailIntro,
+        "",
+        "Название / Name: " + name,
+        "Ссылка / Link: " + link,
+        "",
+        "Комментарий / Comment:",
+        comment || "(без комментария / no comment)"
+      ];
+
+      const mailtoUrl =
+        "mailto:romaignashevich@gmail.com" +
+        "?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(bodyLines.join("\n"));
+
+      window.location.href = mailtoUrl;
+
+      fbStatusEl.textContent = t.fbStatus;
+      feedbackForm.reset();
+    });
+
+    // Первый рендер
+    (function init() {
+      const lang = getCurrentLang();
+      langButtons.forEach(btn => {
+        btn.classList.toggle(
+          "active",
+          btn.getAttribute("data-lang-btn") === lang
+        );
+      });
+      const theme = document.body.getAttribute("data-theme") || "light";
+      setTheme(theme);
+      applyTranslations(lang);
+      render(chats);
+    })();
+  </script>
+</body>
+</html>
